@@ -4,7 +4,7 @@
   "private": true,
   "description": "Book of Changes (I Ching) - Next.js + React + Snowflake (migrated from Streamlit)",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
