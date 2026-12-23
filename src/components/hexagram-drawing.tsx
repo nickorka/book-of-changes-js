@@ -4,12 +4,13 @@
  * Hexagram drawing - port of draw_sign() from boc_ask_question.py / boc_signs.py.
  * Lines are drawn top to bottom (line 5 = top ... line 0 = bottom):
  *   [yan/ying line image] [o/x changing marker] [trigram names at lines 1/4]
- *   [popover with the sign name + info at line 2]
+ *   [sign name at line 2, opening a modal with the sign info]
  */
 
 import { useState } from "react";
 import { DisplaySign, SignLine } from "@/lib/types";
 import { Markdown } from "./markdown";
+import { Modal } from "./modal";
 
 interface HexagramDrawingProps {
   lines: Record<number, SignLine>;
@@ -78,29 +79,15 @@ export function HexagramDrawing({
                     >
                       {sign.SIGN}.{sign.LANG_SIGN_NAME}
                     </button>
-                    {popoverOpen && (
-                      <div
-                        className="boc-popover-card absolute z-20 mt-2 left-0 w-72 max-h-72 overflow-y-auto"
-                        role="dialog"
-                      >
-                        <div className="flex justify-between items-start mb-2">
-                          <span className="font-bold">
-                            {sign.SIGN}.{sign.LANG_SIGN_NAME}
-                          </span>
-                          <button
-                            type="button"
-                            className="border-none bg-transparent cursor-pointer text-lg leading-none"
-                            onClick={() => setPopoverOpen(false)}
-                            aria-label="close"
-                          >
-                            ×
-                          </button>
-                        </div>
-                        <Markdown
-                          children={sign.LANG_SIGN_INFO.replace(/<br\/>/g, "\n")}
-                        />
-                      </div>
-                    )}
+                    <Modal
+                      open={popoverOpen}
+                      onClose={() => setPopoverOpen(false)}
+                      title={`${sign.SIGN}.${sign.LANG_SIGN_NAME}`}
+                    >
+                      <Markdown
+                        children={sign.LANG_SIGN_INFO.replace(/<br\/>/g, "\n")}
+                      />
+                    </Modal>
                   </>
                 )}
               </div>

@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation";
 import { useBoc } from "@/lib/boc-context";
 import { PageCard } from "@/components/page-card";
 import { Markdown } from "@/components/markdown";
+import { Modal } from "@/components/modal";
 import { HexagramDrawing } from "@/components/hexagram-drawing";
 import { Donate } from "@/components/donate";
 import {
@@ -251,26 +252,21 @@ export default function AskQuestionPage() {
             "How to formulate a question for the I Ching"
           )}
         </button>
-        {instructionsOpen && (
-          <div className="boc-popover-card absolute z-20 mt-2 w-full max-w-2xl max-h-80 overflow-y-auto">
-            <div className="flex justify-end">
-              <button
-                type="button"
-                className="border-none bg-transparent cursor-pointer text-lg leading-none"
-                onClick={() => setInstructionsOpen(false)}
-                aria-label="close"
-              >
-                ×
-              </button>
-            </div>
-            <Markdown
-              children={m(
-                "page_question_instruction_part_2",
-                "Formulate a concrete, open question."
-              )}
-            />
-          </div>
-        )}
+        <Modal
+          open={instructionsOpen}
+          onClose={() => setInstructionsOpen(false)}
+          title={m(
+            "page_question_instruction_part_1",
+            "How to formulate a question for the I Ching"
+          )}
+        >
+          <Markdown
+            children={m(
+              "page_question_instruction_part_2",
+              "Formulate a concrete, open question."
+            )}
+          />
+        </Modal>
       </div>
 
       {/* Question input (st.text_input with placeholder tit_enter_question) */}
