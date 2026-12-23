@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "Book of Changes",
   description:
     "I Ching (Book of Changes) divination with AI analysis - Next.js + Snowflake",
+  icons: {
+    icon: "/assets/donation.png",
+  },
 };
 
 export default function RootLayout({
