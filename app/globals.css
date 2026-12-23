@@ -1,0 +1,279 @@
+@import "tailwindcss";
+
+/*
+ * Visual parity with the Streamlit theme:
+ *  - full-page background image (assets/back1.jpg), fixed, cover
+ *  - translucent white content area over the background
+ *  - translucent sidebar
+ *  - inner cards: white 0.8 / 0.5 alpha containers with 20px padding, 10px radius
+ *  - Source Sans Pro-like font stack
+ */
+
+:root {
+  --boc-card-strong: rgba(255, 255, 255, 0.8);
+  --boc-card-soft: rgba(255, 255, 255, 0.5);
+  --boc-sidebar: rgba(255, 255, 255, 0.8);
+  --boc-accent: #496c9f;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: "Source Sans Pro", "Segoe UI", -apple-system, BlinkMacSystemFont,
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #262730;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background-image: url("/assets/back1.jpg");
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Main content pane over the background (Streamlit .main overlay) */
+.boc-main-pane {
+  background-color: rgba(255, 255, 255, 0.5);
+  padding: 20px;
+  min-height: 100vh;
+}
+
+/* Sidebar (Streamlit [data-testid="stSidebar"]) */
+.boc-sidebar {
+  background-color: var(--boc-sidebar);
+  border-right: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+/* Inner cards used across pages: out_container > my_main_container */
+.boc-out-container {
+  background-color: var(--boc-card-soft);
+  padding: 20px;
+  border-radius: 10px;
+}
+
+.boc-main-container {
+  background-color: var(--boc-card-strong);
+  padding: 20px;
+  border-radius: 10px;
+}
+
+/* Sidebar nav links (Streamlit stPageLink-NavLink) */
+.boc-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  color: #262730;
+  text-decoration: none;
+  font-size: 15px;
+  transition: background-color 0.15s ease;
+}
+
+.boc-nav-link:hover {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+.boc-nav-link-active {
+  color: var(--boc-accent);
+  font-weight: 600;
+  background-color: rgba(73, 108, 159, 0.1);
+}
+
+.boc-nav-group-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: none;
+  color: rgba(0, 0, 0, 0.6);
+  padding: 6px 12px 2px;
+}
+
+/* Streamlit-like primary button */
+.boc-button {
+  background-color: var(--boc-accent);
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 16px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.boc-button:hover {
+  background-color: #3c5b87;
+}
+
+.boc-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.boc-button-secondary {
+  background-color: #ffffff;
+  color: #262730;
+  border: 1px solid rgba(49, 51, 63, 0.2);
+  border-radius: 6px;
+  padding: 8px 16px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.boc-button-secondary:hover {
+  border-color: var(--boc-accent);
+  color: var(--boc-accent);
+}
+
+/* Text inputs (Streamlit text_input) */
+.boc-input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid rgba(49, 51, 63, 0.4);
+  border-radius: 6px;
+  font-size: 15px;
+  background-color: #ffffff;
+  color: #262730;
+  outline: none;
+}
+
+.boc-input:focus {
+  border-color: var(--boc-accent);
+  box-shadow: 0 0 0 1px var(--boc-accent);
+}
+
+/* Selectbox (Streamlit selectbox) */
+.boc-select {
+  padding: 6px 10px;
+  border: 1px solid rgba(49, 51, 63, 0.3);
+  border-radius: 6px;
+  background-color: #ffffff;
+  font-size: 14px;
+  color: #262730;
+  outline: none;
+  cursor: pointer;
+}
+
+/* Markdown content typography (st.markdown) */
+.boc-markdown h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 0.6em 0 0.4em;
+}
+
+.boc-markdown h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 0.6em 0 0.4em;
+}
+
+.boc-markdown h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0.5em 0 0.3em;
+}
+
+.boc-markdown h4 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0.5em 0 0.3em;
+}
+
+.boc-markdown p {
+  margin: 0.4em 0;
+  line-height: 1.55;
+}
+
+.boc-markdown ul,
+.boc-markdown ol {
+  margin: 0.4em 0 0.4em 1.4em;
+}
+
+.boc-markdown hr {
+  border: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.25);
+  margin: 0.8em 0;
+}
+
+.boc-markdown blockquote {
+  border-left: 4px solid rgba(73, 108, 159, 0.5);
+  padding-left: 10px;
+  color: rgba(0, 0, 0, 0.7);
+  margin: 0.5em 0;
+}
+
+.boc-markdown pre {
+  background: rgba(0, 0, 0, 0.06);
+  padding: 10px;
+  border-radius: 6px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+/* Hexagram line drawing */
+.hex-line-row {
+  display: grid;
+  grid-template-columns: 45% 5% 25% 25%;
+  align-items: center;
+}
+
+.hex-line-img {
+  width: 100%;
+  height: 26px;
+  object-fit: fill;
+  display: block;
+}
+
+/* Warning banner (st.warning / st.markdown ':warning:') */
+.boc-warning {
+  color: #9a6700;
+  background-color: rgba(255, 212, 0, 0.15);
+  border: 1px solid rgba(154, 103, 0, 0.3);
+  border-radius: 6px;
+  padding: 10px 14px;
+}
+
+.boc-error-banner {
+  color: #b42318;
+  background-color: rgba(180, 35, 24, 0.08);
+  border: 1px solid rgba(180, 35, 24, 0.35);
+  border-radius: 6px;
+  padding: 10px 14px;
+}
+
+/* Popover card (Streamlit popover) */
+.boc-popover-card {
+  background: #ffffff;
+  border: 1px solid rgba(49, 51, 63, 0.2);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  padding: 14px;
+}
+
+/* Spinner text (Streamlit st.spinner) */
+.boc-spinner {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--boc-accent);
+}
+
+.boc-spinner::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(73, 108, 159, 0.3);
+  border-top-color: var(--boc-accent);
+  border-radius: 50%;
+  animation: boc-spin 0.8s linear infinite;
+  display: inline-block;
+}
+
+@keyframes boc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
