@@ -68,7 +68,15 @@ export function Sidebar() {
             ✕
           </button>
         </div>
-        <SidebarNav />
+        {/* Close on any link tap - also when the link is the current page,
+            where the pathname effect above doesn't fire. */}
+        <div
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest("a")) setOpen(false);
+          }}
+        >
+          <SidebarNav />
+        </div>
       </aside>
     </>
   );
