@@ -12,11 +12,13 @@ import snowflake.snowpark as snowpark
 import snowflake.snowpark.functions as F
 import json
 def get_interface(session: snowpark.Session, lang: str) -> str:
+    # Translation model comes from the AI_MODEL table (same as the web app).
+    tr_model = session.sql("select NAME from AI_MODEL").collect()[0]['NAME']
     sql = f"""
     select ru_int.CODE,
        lang_int.LANG_CODE,
        case
-           when lang_int.LANG_CODE is null then SNOWFLAKE.CORTEX.TRANSLATE(ru_int.LANG_TEXT, 'ru', '{lang}')
+           when lang_int.LANG_CODE is null then TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT(ru_int.LANG_TEXT, 'ru', '{lang}'), {{'temperature': 0}}))
            else lang_int.LANG_TEXT
         end as LANG_TEXT
     from INTERFACE_TEXT ru_int
@@ -63,11 +65,13 @@ import snowflake.snowpark as snowpark
 import snowflake.snowpark.functions as F
 import json
 def get_interface(session: snowpark.Session, lang: str) -> str:
+    # Translation model comes from the AI_MODEL table (same as the web app).
+    tr_model = session.sql("select NAME from AI_MODEL").collect()[0]['NAME']
     sql = f"""
     select ru_tri.BINARY_SIGN,
        lang_tri.LANG_CODE,
        case
-           when lang_tri.LANG_CODE is null then SNOWFLAKE.CORTEX.TRANSLATE(ru_tri.SIGN_NAME, 'ru', '{lang}')
+           when lang_tri.LANG_CODE is null then TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT(ru_tri.SIGN_NAME, 'ru', '{lang}'), {{'temperature': 0}}))
            else lang_tri.SIGN_NAME
            end as LANG_TEXT
     from TRIGRAM_INFO ru_tri
@@ -112,17 +116,19 @@ import snowflake.snowpark as snowpark
 import snowflake.snowpark.functions as F
 import json
 def main(session: snowpark.Session, lang: str, signs: list) -> str:
+    # Translation model comes from the AI_MODEL table (same as the web app).
+    tr_model = session.sql("select NAME from AI_MODEL").collect()[0]['NAME']
     signs_str = ','.join([str(s) for s in signs])
     sql = f"""
     select ru_sign.SIGN,
        ru_sign.BINARY_SIGN,
        lang_sign.LANG_CODE,
        case
-           when lang_sign.LANG_CODE is null then SNOWFLAKE.CORTEX.TRANSLATE(ru_sign.SIGN_NAME, 'ru', '{lang}')
+           when lang_sign.LANG_CODE is null then TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT(ru_sign.SIGN_NAME, 'ru', '{lang}'), {{'temperature': 0}}))
            else lang_sign.SIGN_NAME
            end as LANG_SIGN_NAME,
        case
-           when lang_sign.LANG_CODE is null then SNOWFLAKE.CORTEX.TRANSLATE(ru_sign.SIGN_INFO, 'ru', '{lang}')
+           when lang_sign.LANG_CODE is null then TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT(ru_sign.SIGN_INFO, 'ru', '{lang}'), {{'temperature': 0}}))
            else lang_sign.SIGN_INFO
            end as LANG_SIGN_INFO
     from SIGNS_INFO ru_sign
@@ -168,17 +174,19 @@ import snowflake.snowpark as snowpark
 import snowflake.snowpark.functions as F
 import json
 def main(session: snowpark.Session, lang: str, binary_code: list) -> str:
+    # Translation model comes from the AI_MODEL table (same as the web app).
+    tr_model = session.sql("select NAME from AI_MODEL").collect()[0]['NAME']
     binary_code_str = "'" + "','".join([str(s) for s in binary_code]) + "'"
     sql = f"""
     select ru_sign.SIGN,
        ru_sign.BINARY_SIGN,
        lang_sign.LANG_CODE,
        case
-           when lang_sign.LANG_CODE is null then SNOWFLAKE.CORTEX.TRANSLATE(ru_sign.SIGN_NAME, 'ru', '{lang}')
+           when lang_sign.LANG_CODE is null then TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT(ru_sign.SIGN_NAME, 'ru', '{lang}'), {{'temperature': 0}}))
            else lang_sign.SIGN_NAME
            end as LANG_SIGN_NAME,
        case
-           when lang_sign.LANG_CODE is null then SNOWFLAKE.CORTEX.TRANSLATE(ru_sign.SIGN_INFO, 'ru', '{lang}')
+           when lang_sign.LANG_CODE is null then TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT(ru_sign.SIGN_INFO, 'ru', '{lang}'), {{'temperature': 0}}))
            else lang_sign.SIGN_INFO
            end as LANG_SIGN_INFO
     from SIGNS_INFO ru_sign
@@ -245,6 +253,8 @@ def get_boc_answer(
         user_uuid: str = 'unknown',
         user_id: str = 'unknown'
     ) -> str:
+    # Translation model comes from the AI_MODEL table (same as the web app).
+    tr_model = session.sql("select NAME from AI_MODEL").collect()[0]['NAME']
     line_to_name_map = ['beginning', 'second', 'third', 'fourth', 'fifth', 'top']
     ru_line_to_name_map = ['начальная', 'вторая', 'третья', 'четвертая', 'пятая', 'верхняя']
     sign_ids = str(sign_id)
@@ -279,7 +289,7 @@ def get_boc_answer(
 
     ru_question = question
     if lang != 'ru':
-        ru_question = session.sql(f"select AI_TRANSLATE('{question}', '{lang}', 'ru') as Q").collect()[0]['Q']
+        ru_question = session.sql(f"select TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT('{question}', '{lang}', 'ru'), {{'temperature': 0}})) as Q").collect()[0]['Q']
 
     # prompt = f"""Подготовь лаконичный ответ на вопрос.
     #         <вопрос>
@@ -395,7 +405,7 @@ def get_boc_answer(
             if lang == 'ru':
                 answer = ru_answer
             else:
-                lang_msg = session.sql(f"select ai_translate('{ru_answer}', 'ru', '{lang}') as A").collect()[0]['A']
+                lang_msg = session.sql(f"select TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT('{ru_answer}', 'ru', '{lang}'), {{'temperature': 0}})) as A").collect()[0]['A']
                 answer = lang_msg.replace('\n', '\n\n')
         except Exception as e:
             answer = f'ERROR: Something went wrong with AI_TRANSLAKE for answer:\n{ru_answer}\nPlease contact us for the error.\n{e}\n{"".join(traceback.format_exception(e))}'
@@ -471,6 +481,8 @@ def get_boc_answer(
         user_uuid: str = 'unknown',
         user_id: str = 'unknown'
 ) -> str:
+    # Translation model comes from the AI_MODEL table (same as the web app).
+    tr_model = session.sql("select NAME from AI_MODEL").collect()[0]['NAME']
     line_to_name_map = ['beginning', 'second', 'third', 'fourth', 'fifth', 'top']
     ru_line_to_name_map = ['начальная', 'вторая', 'третья', 'четвертая', 'пятая', 'верхняя']
     sign_ids = str(sign_id)
@@ -519,7 +531,7 @@ def get_boc_answer(
 
     ru_question = question
     if lang != 'ru':
-        ru_question = session.sql(f"select AI_TRANSLATE('{question}', '{lang}', 'ru') as Q").collect()[0]['Q']
+        ru_question = session.sql(f"select TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT('{question}', '{lang}', 'ru'), {{'temperature': 0}})) as Q").collect()[0]['Q']
 
     # prompt = f"""Подготовь лаконичный ответ на вопрос.
     #         <вопрос>
@@ -700,7 +712,7 @@ def get_boc_answer(
             # if lang == 'ru':
             #     answer = ru_answer
             # else:
-            #     lang_msg = session.sql(f"select ai_translate('{ru_answer}', 'ru', '{lang}') as A").collect()[0]['A']
+            #     lang_msg = session.sql(f"select TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT('{ru_answer}', 'ru', '{lang}'), {{'temperature': 0}})) as A").collect()[0]['A']
             #     answer = lang_msg.replace('\n', '\n\n')
             ru_answer = ''
             for msg_dict in responce_dict['choices']:
@@ -715,7 +727,7 @@ def get_boc_answer(
         if lang == 'ru':
             answer = ru_answer
         else:
-            lang_msg = session.sql(f"select ai_translate('{ru_answer}', 'ru', '{lang}') as A").collect()[0]['A']
+            lang_msg = session.sql(f"select TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT('{ru_answer}', 'ru', '{lang}'), {{'temperature': 0}})) as A").collect()[0]['A']
             answer = lang_msg.replace('\n', '\n\n')
     except Exception as e:
         answer = f'ERROR: Something went wrong with AI_TRANSLAKE for answer:\n{ru_answer}\nPlease contact us for the error.\n{e}\n{"".join(traceback.format_exception(e))}'
@@ -775,6 +787,8 @@ def get_boc_answer(
         user_uuid: str = 'unknown',
         user_id: str = 'unknown'
 ) -> str:
+    # Translation model comes from the AI_MODEL table (same as the web app).
+    tr_model = session.sql("select NAME from AI_MODEL").collect()[0]['NAME']
     line_to_name_map = ['beginning', 'second', 'third', 'fourth', 'fifth', 'top']
     ru_line_to_name_map = ['начальная', 'вторая', 'третья', 'четвертая', 'пятая', 'верхняя']
     sign_ids = str(sign_id)
@@ -825,7 +839,7 @@ def get_boc_answer(
 
     ru_question = question
     if lang != 'ru':
-        ru_question = session.sql(f"select AI_TRANSLATE('{question}', '{lang}', 'ru') as Q").collect()[0]['Q']
+        ru_question = session.sql(f"select TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT('{question}', '{lang}', 'ru'), {{'temperature': 0}})) as Q").collect()[0]['Q']
 
     # prompt = f"""Подготовь лаконичный ответ на вопрос.
     #         <вопрос>
@@ -933,7 +947,7 @@ def get_boc_answer(
             # if lang == 'ru':
             #     answer = ru_answer
             # else:
-            #     lang_msg = session.sql(f"select ai_translate('{ru_answer}', 'ru', '{lang}') as A").collect()[0]['A']
+            #     lang_msg = session.sql(f"select TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT('{ru_answer}', 'ru', '{lang}'), {{'temperature': 0}})) as A").collect()[0]['A']
             #     answer = lang_msg.replace('\n', '\n\n')
             ru_answer = ''
             for msg_dict in responce_dict['choices']:
@@ -950,7 +964,7 @@ def get_boc_answer(
         if lang == 'ru':
             answer = ru_answer
         else:
-            lang_msg = session.sql(f"select ai_translate('{ru_answer}', 'ru', '{lang}') as A").collect()[0]['A']
+            lang_msg = session.sql(f"select TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT('{ru_answer}', 'ru', '{lang}'), {{'temperature': 0}})) as A").collect()[0]['A']
             answer = lang_msg.replace('\n', '\n\n')
     except Exception as e:
         answer = f'ERROR: Something went wrong with AI_TRANSLAKE for answer:\n{ru_answer}\nPlease contact us for the error.\n{e}\n{"".join(traceback.format_exception(e))}'

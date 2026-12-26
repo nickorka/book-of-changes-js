@@ -185,6 +185,34 @@ from compiled,
 group by sign, line, short_desc;
 
 
+-- Proofread LLM translation prompt (replaces AI_TRANSLATE / SNOWFLAKE.CORTEX.TRANSLATE).
+-- Same prompt as src/server/translate.ts; keep the two in sync.
+-- AI_COMPLETE only accepts a literal model name, so callers read the model from
+-- AI_MODEL and call: AI_COMPLETE('<model>', BOC_TRANSLATE_PROMPT(...), {'temperature': 0})
+create or replace function PUBLIC.BOC_TRANSLATE_PROMPT(txt string, src_lang string, tgt_lang string)
+returns string
+as
+$$
+        CONCAT(
+'You are a professional literary translator and proofreader specialising in the I Ching (Book of Changes).
+Translate the text inside the <text> tags from the language with ISO 639-1 code "', src_lang, '" into the language with ISO 639-1 code "', tgt_lang, '".
+
+Requirements:
+- Convey the full meaning, tone and style of the original; do not add, omit, summarise or explain anything.
+- Use correct grammar, spelling, punctuation, typography (quotation marks, dashes, capitalisation) and word agreement of the target language.
+- Write natural, fluent text as a native speaker would, not a word-for-word rendering.
+- Use the established target-language terminology for I Ching concepts (hexagrams, trigrams, lines, yin/yang); keep names, numbers and symbols consistent.
+- Preserve the markdown formatting, line breaks, lists, headings, emphasis, HTML tags and placeholders exactly as in the original.
+- If the text is already in the target language, return it with only grammar and punctuation corrected.
+- Before answering, proofread your translation and fix any errors.
+- Output ONLY the final translated text: no tags, quotes, notes, explanations or preamble.
+
+<text>
+', txt, '
+</text>')
+$$;
+grant usage on function PUBLIC.BOC_TRANSLATE_PROMPT(string, string, string) to role boc_admin;
+
 drop table PUBLIC.LANGUAGES;
 create hybrid table if not exists PUBLIC.languages (
     code    string primary key,
@@ -210,8 +238,30 @@ values
 ('Spanish', 'es'),
 ('Swedish', 'sv');
 
-update PUBLIC.LANGUAGES
-set native_name = SNOWFLAKE.CORTEX.TRANSLATE(name, 'en', code);
+-- Model from AI_MODEL; dynamic SQL because AI_COMPLETE needs a literal model name.
+execute immediate $$
+begin
+    let model string := (select NAME from AI_MODEL limit 1);
+    execute immediate 'update PUBLIC.LANGUAGES
+        set native_name = TRIM(AI_COMPLETE(''' || model || ''',
+            BOC_TRANSLATE_PROMPT(name, ''en'', code), {''temperature'': 0}))';
+end;
+$$;
+
+select NAME from AI_MODEL limit 1;
+
+show cortex base models ->> select *
+    from $1
+-- where "lifecycle_status" in ('GA');
+where "name" ilike '%kimi%';
+
+select BOC_TRANSLATE_PROMPT(name, 'en', code)
+       , ai_translate(name, 'en', code)
+, TRIM(AI_COMPLETE('GLM-5.3',
+                                   BOC_TRANSLATE_PROMPT(name, 'en', code), {'temperature': 0}))
+from PUBLIC.LANGUAGES
+where code = 'ko';
+
 
 create hybrid table if not exists PUBLIC.question_history (
     uuid string,

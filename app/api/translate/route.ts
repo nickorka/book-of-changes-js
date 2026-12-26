@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { aiTranslate } from "@/server/i18n";
+import { aiTranslate } from "@/server/translate";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;

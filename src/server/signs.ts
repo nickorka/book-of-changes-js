@@ -3,10 +3,12 @@
  *
  * Port of Streamlit `boc/boc_ask_question.py` get_haxagrams() and
  * get_haxagrams_by_id(): fetches SIGNS_INFO rows for the requested language,
- * auto-translating missing rows from Russian with SNOWFLAKE.CORTEX.TRANSLATE.
+ * auto-translating missing rows from Russian with AI_COMPLETE (translate.ts).
  */
 
 import { executeSql, escapeSql } from "./snowflake";
+import { getModel } from "./i18n";
+import { translateSqlExpr } from "./translate";
 
 export interface SignInfo {
   SIGN: number;
@@ -47,11 +49,12 @@ export async function getHexagramsById(
   `);
 
   if (rows.length < expectedCount) {
+    const model = await getModel();
     await executeSql(`
       INSERT INTO SIGNS_INFO (SIGN, BINARY_SIGN, LANG_CODE, SIGN_NAME, SIGN_INFO)
       SELECT ru.SIGN, ru.BINARY_SIGN, '${escapeSql(lang)}',
-             SNOWFLAKE.CORTEX.TRANSLATE(ru.SIGN_NAME, 'ru', '${escapeSql(lang)}'),
-             SNOWFLAKE.CORTEX.TRANSLATE(ru.SIGN_INFO, 'ru', '${escapeSql(lang)}')
+             ${translateSqlExpr(model, "ru.SIGN_NAME", "ru", lang)},
+             ${translateSqlExpr(model, "ru.SIGN_INFO", "ru", lang)}
       FROM SIGNS_INFO ru
       LEFT JOIN SIGNS_INFO existing
           ON existing.SIGN = ru.SIGN AND existing.LANG_CODE = '${escapeSql(lang)}'
@@ -91,11 +94,12 @@ export async function getHexagramsByBinary(
   `);
 
   if (rows.length < expectedCount) {
+    const model = await getModel();
     await executeSql(`
       INSERT INTO SIGNS_INFO (SIGN, BINARY_SIGN, LANG_CODE, SIGN_NAME, SIGN_INFO)
       SELECT ru.SIGN, ru.BINARY_SIGN, '${escapeSql(lang)}',
-             SNOWFLAKE.CORTEX.TRANSLATE(ru.SIGN_NAME, 'ru', '${escapeSql(lang)}'),
-             SNOWFLAKE.CORTEX.TRANSLATE(ru.SIGN_INFO, 'ru', '${escapeSql(lang)}')
+             ${translateSqlExpr(model, "ru.SIGN_NAME", "ru", lang)},
+             ${translateSqlExpr(model, "ru.SIGN_INFO", "ru", lang)}
       FROM SIGNS_INFO ru
       LEFT JOIN SIGNS_INFO existing
           ON existing.SIGN = ru.SIGN AND existing.LANG_CODE = '${escapeSql(lang)}'

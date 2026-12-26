@@ -129,9 +129,11 @@ export function BocProvider({ children }: { children: React.ReactNode }) {
   const [sign, setSignState] = useState<SignState>(
     persisted.current.sign ?? EMPTY_SIGN
   );
-  const [answer, setAnswerState] = useState<AnswerState | null>(
-    persisted.current.answer ?? null
-  );
+  const [answer, setAnswerState] = useState<AnswerState | null>(() => {
+    const a = persisted.current.answer;
+    // Sessions persisted before the per-language cache have no translations.
+    return a ? { ...a, translations: a.translations ?? {} } : null;
+  });
   const [resultReady, setResultReadyState] = useState<boolean>(
     persisted.current.resultReady ?? false
   );
@@ -193,8 +195,8 @@ export function BocProvider({ children }: { children: React.ReactNode }) {
     (code: string) => {
       if (!code || code === lang) return;
       setCookie(LANG_COOKIE, code);
-      // Keep `answer` as-is: the Analysis page re-translates it via
-      // /api/translate when answerLang !== lang (boc_analysis behaviour).
+      // Keep `answer` as-is: the Analysis page shows the stored translation
+      // for the new language, or fetches it once via /api/translate.
       setLangState(code);
       void bootstrap(code);
     },
@@ -211,7 +213,16 @@ export function BocProvider({ children }: { children: React.ReactNode }) {
     }
   }, [question, sign, answer, resultReady]);
 
-  const setQuestion = useCallback((q: string | null) => setQuestionState(q), []);
+  // A new question invalidates the reading and all its stored translations.
+  const setQuestion = useCallback(
+    (q: string | null) => {
+      if (q === question) return;
+      setQuestionState(q);
+      setAnswerState(null);
+      setResultReadyState(false);
+    },
+    [question]
+  );
   const setSign = useCallback((s: SignState) => setSignState(s), []);
   const setAnswer = useCallback((a: AnswerState | null) => setAnswerState(a), []);
   const setResultReady = useCallback((v: boolean) => setResultReadyState(v), []);

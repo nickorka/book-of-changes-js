@@ -4,15 +4,16 @@
  * Faithful port of Streamlit `boc/boc_answer.py` get_boc_answer():
  *  1. resolve binary signs for the current + future hexagram from SIGNS_INFO
  *  2. compute the changing lines (6 = old yin, 9 = old yang)
- *  3. translate the question to Russian via AI_TRANSLATE when needed
+ *  3. translate the question to Russian via AI_COMPLETE (translate.ts) when needed
  *  4. build the Russian prompt from SHORT_BOOK_OF_CHANGES descriptions
  *  5. call SNOWFLAKE.CORTEX.AI_COMPLETE(model, prompt, show_details => true)
- *  6. translate the answer back to the target language via AI_TRANSLATE
+ *  6. translate the answer back to the target language via AI_COMPLETE (translate.ts)
  *  7. log the reading into BOC_READINGS (failure is non-fatal, as before)
  */
 
 import { executeSql, escapeSql } from "./snowflake";
-import { aiTranslate, getModel } from "./i18n";
+import { getModel } from "./i18n";
+import { aiTranslate } from "./translate";
 
 const LINE_TO_NAME_MAP = [
   "beginning",
@@ -254,7 +255,7 @@ export async function getBocAnswer(params: {
       );
     }
   } catch (e) {
-    answer = `ERROR: Something went wrong with AI_TRANSLATE for answer:\n${ruAnswer}\nPlease contact us for the error.\n${
+    answer = `ERROR: Something went wrong with translation for answer:\n${ruAnswer}\nPlease contact us for the error.\n${
       e instanceof Error ? e.message : String(e)
     }`;
   }

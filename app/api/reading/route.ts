@@ -16,7 +16,7 @@ interface ReadingBody {
 /**
  * AI analysis of a hexagram reading.
  * Port of Streamlit boc_analysis.py + boc_answer.py get_boc_answer().
- * Returns the answer in the requested language (translated via AI_TRANSLATE),
+ * Returns the answer in the requested language (translated via AI_COMPLETE, see src/server/translate.ts),
  * plus the Russian original used for follow-up re-translations.
  */
 export async function POST(req: NextRequest) {

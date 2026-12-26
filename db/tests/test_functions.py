@@ -14,6 +14,8 @@ def get_boc_answer(
         user_uuid: str = 'unknown',
         user_id: str = 'unknown'
 ) -> str:
+    # Translation model comes from the AI_MODEL table (same as the web app).
+    tr_model = session.sql("select NAME from AI_MODEL").collect()[0]['NAME']
     sign_ids = str(sign_id)
     lines = []
     if future_sign_id > 0:
@@ -48,7 +50,7 @@ def get_boc_answer(
 
     ru_question = question
     if lang != 'ru':
-        ru_question = session.sql(f"select AI_TRANSLATE('{question}', '{lang}', 'ru') as Q").collect()[0]['Q']
+        ru_question = session.sql(f"select TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT('{question}', '{lang}', 'ru'), {{'temperature': 0}})) as Q").collect()[0]['Q']
 
     # prompt = f"""Подготовь лаконичный ответ на вопрос.
     #         <вопрос>
@@ -156,7 +158,7 @@ def get_boc_answer(
             if lang == 'ru':
                 answer = ru_answer
             else:
-                lang_msg = session.sql(f"select ai_translate('{ru_answer}', 'ru', '{lang}') as A").collect()[0]['A']
+                lang_msg = session.sql(f"select TRIM(AI_COMPLETE('{tr_model}', BOC_TRANSLATE_PROMPT('{ru_answer}', 'ru', '{lang}'), {{'temperature': 0}})) as A").collect()[0]['A']
                 answer = lang_msg.replace('\n', '\n\n')
         except Exception as e:
             answer = f'ERROR: Something went wrong with AI_TRANSLAKE for answer:\n{ru_answer}\nPlease contact us for the error.\n{e}\n{"".join(traceback.format_exception(e))}'

@@ -6,8 +6,9 @@
  *  - guard: needs question + a built hexagram (warn_boc_sign_first)
  *  - first visit: POST /api/reading (AI_COMPLETE via Snowflake Cortex),
  *    spinner with boc_wait_answer text
- *  - language switch afterwards: re-translate the answer via /api/translate
- *    (AI_TRANSLATE branch in main())
+ *  - language switch afterwards: show the stored translation for that
+ *    language, or translate the Russian original once via /api/translate
+ *    (AI_TRANSLATE branch in main()); stored until reset / new question
  *  - renders the answer markdown, copy expander, "ask question" button,
  *    disclaimer
  */
@@ -69,10 +70,16 @@ export default function AnalysisPage() {
         setError(data.error ?? "Failed to get the answer");
         return;
       }
+      const answerLang: string = data.answerLang ?? lang;
+      const ruAnswer: string = data.ruAnswer ?? "";
+      const translations: Record<string, string> = {};
+      if (ruAnswer) translations.ru = ruAnswer;
+      if (data.answer) translations[answerLang] = data.answer;
       setAnswer({
         answer: data.answer,
-        answerLang: data.answerLang ?? lang,
-        ruAnswer: data.ruAnswer ?? "",
+        answerLang,
+        ruAnswer,
+        translations,
         signId: data.signId,
         futureSignId: data.futureSignId,
       });
@@ -84,10 +91,19 @@ export default function AnalysisPage() {
     }
   }, [question, sign, lang, userUuid, setAnswer, setResultReady]);
 
-  // Re-translation on language change (port of the answer_lang != curr_lang branch).
+  // Language change (port of the answer_lang != curr_lang branch): reuse the
+  // stored translation if this reading was already shown in `lang`, otherwise
+  // translate once from the Russian original and store it.
   useEffect(() => {
     if (!answer || translatingRef.current) return;
     if (answer.answerLang === lang) return;
+    const cached = answer.translations[lang];
+    if (cached) {
+      setAnswer({ ...answer, answer: cached, answerLang: lang });
+      return;
+    }
+    const srcLang = answer.ruAnswer ? "ru" : answer.answerLang;
+    const srcText = answer.ruAnswer || answer.answer;
     translatingRef.current = true;
     (async () => {
       setLoading(true);
@@ -97,8 +113,8 @@ export default function AnalysisPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            text: answer.answer,
-            srcLang: answer.answerLang,
+            text: srcText,
+            srcLang,
             tgtLang: lang,
           }),
         });
@@ -107,7 +123,16 @@ export default function AnalysisPage() {
           setError(data.error ?? "Translation error");
           return;
         }
-        setAnswer({ ...answer, answer: data.text, answerLang: lang });
+        const text: string = data.text ?? "";
+        setAnswer({
+          ...answer,
+          answer: text,
+          answerLang: lang,
+          // Don't store an empty result, so switching back retries it.
+          translations: text
+            ? { ...answer.translations, [lang]: text }
+            : answer.translations,
+        });
       } catch (e) {
         setError(e instanceof Error ? e.message : "Translation error");
       } finally {

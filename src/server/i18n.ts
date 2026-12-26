@@ -4,11 +4,12 @@
  * Port of Streamlit `app.py` init_interface() + get_ru_counts():
  *  - reads INTERFACE_TEXT and TRIGRAM_INFO for the requested language,
  *  - auto-translates the missing rows from Russian with
- *    SNOWFLAKE.CORTEX.TRANSLATE and persists them (same INSERT ... SELECT),
+ *    AI_COMPLETE (see translate.ts) and persists them (same INSERT ... SELECT),
  *  - exposes the AI model name (AI_MODEL table) and language list.
  */
 
 import { executeSql, escapeSql } from "./snowflake";
+import { translateSqlExpr } from "./translate";
 
 export interface Language {
   code: string;
@@ -40,7 +41,9 @@ async function getRuCounts(): Promise<{ interface: number; trigram: number }> {
 
 export async function getModel(): Promise<string> {
   const rows = await executeSql(`SELECT NAME FROM AI_MODEL`);
-  return String(rows[0]?.NAME ?? "claude-4-sonnet");
+  const name = rows[0]?.NAME;
+  if (!name) throw new Error("AI_MODEL table is empty: no AI model configured");
+  return String(name);
 }
 
 export async function getLanguages(): Promise<Language[]> {
@@ -64,11 +67,12 @@ export async function getInterfaceMessages(
   );
 
   if (rows.length < ruCount) {
-    // Port of the INSERT ... SELECT with SNOWFLAKE.CORTEX.TRANSLATE
+    // Port of the INSERT ... SELECT backfill (translation via AI_COMPLETE)
+    const model = await getModel();
     await executeSql(`
       INSERT INTO INTERFACE_TEXT (CODE, LANG_CODE, LANG_TEXT)
       SELECT ru.CODE, '${escapeSql(lang)}',
-             SNOWFLAKE.CORTEX.TRANSLATE(ru.LANG_TEXT, 'ru', '${escapeSql(lang)}')
+             ${translateSqlExpr(model, "ru.LANG_TEXT", "ru", lang)}
       FROM INTERFACE_TEXT ru
       LEFT JOIN INTERFACE_TEXT existing
           ON existing.CODE = ru.CODE AND existing.LANG_CODE = '${escapeSql(lang)}'
@@ -98,10 +102,11 @@ export async function getTrigramNames(
   );
 
   if (rows.length < ruCount) {
+    const model = await getModel();
     await executeSql(`
       INSERT INTO TRIGRAM_INFO (BINARY_SIGN, LANG_CODE, SIGN_NAME)
       SELECT ru.BINARY_SIGN, '${escapeSql(lang)}',
-             SNOWFLAKE.CORTEX.TRANSLATE(ru.SIGN_NAME, 'ru', '${escapeSql(lang)}')
+             ${translateSqlExpr(model, "ru.SIGN_NAME", "ru", lang)}
       FROM TRIGRAM_INFO ru
       LEFT JOIN TRIGRAM_INFO existing
           ON existing.BINARY_SIGN = ru.BINARY_SIGN AND existing.LANG_CODE = '${escapeSql(lang)}'
@@ -129,16 +134,4 @@ export async function getInterfaceData(lang: string): Promise<InterfaceData> {
     getLanguages(),
   ]);
   return { messages, trigrams, model, languages };
-}
-
-/** Cortex AI_TRANSLATE wrapper used for on-the-fly answer translation. */
-export async function aiTranslate(
-  text: string,
-  srcLang: string,
-  tgtLang: string
-): Promise<string> {
-  const rows = await executeSql(
-    `SELECT AI_TRANSLATE('${escapeSql(text)}', '${escapeSql(srcLang)}', '${escapeSql(tgtLang)}') AS A`
-  );
-  return String(rows[0]?.A ?? "");
 }

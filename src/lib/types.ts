@@ -46,6 +46,12 @@ export interface AnswerState {
   answer: string;
   answerLang: string;
   ruAnswer: string;
+  /**
+   * Translations of the current reading per language code (incl. 'ru').
+   * Filled lazily, only for languages the user actually switches to; cleared
+   * together with the answer on reset / new question.
+   */
+  translations: Record<string, string>;
   signId: number;
   futureSignId: number;
 }
